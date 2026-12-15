@@ -5,10 +5,8 @@ import { Icone } from '@/components/Icone';
 import { COR_SECAO, ItemRow } from '@/components/ItemRow';
 import { falta, totalPago, type Conta } from '@/store/useFinance';
 import { cores, fontes, tipo } from '@/theme';
+import { dataBR } from '@/utils/date';
 import { formatBRL } from '@/utils/money';
-
-/** "2026-10-30" -> "30/10/2026" */
-const dataBR = (data: string) => data.split('-').reverse().join('/');
 
 type Props = {
   conta: Conta;
@@ -39,8 +37,8 @@ export function ContaRow({ conta, selecionando = false, selecionado, onAlternar 
             onPress={() =>
               router.push({ pathname: '/pagamento', params: { conta: conta.id, id: p.id } })
             }
-            accessibilityLabel={`Editar pagamento de ${formatBRL(p.valor)} em ${dataBR(p.data)}`}>
-            <Text style={styles.textoPagamento}>{dataBR(p.data)}</Text>
+            accessibilityLabel={`Editar pagamento de ${formatBRL(p.valor)}${p.data ? ` em ${dataBR(p.data)}` : ''}`}>
+            <Text style={styles.textoPagamento}>{p.data ? dataBR(p.data) : 'Pagamento'}</Text>
             <Text style={[styles.textoPagamento, styles.valorPagamento]}>
               −{formatBRL(p.valor)}
             </Text>

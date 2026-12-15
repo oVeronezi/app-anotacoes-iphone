@@ -18,7 +18,7 @@ export type Compra = Item & {
 export type Pagamento = {
   id: string;
   valor: number; // centavos
-  data: string; // "2026-10-30"
+  data?: string; // "2026-10-30"; opcional
 };
 
 export type Conta = Item & {
@@ -50,7 +50,7 @@ type Estado = Dados & {
   removerItem: (secao: Secao, id: string) => void;
   removerItens: (secao: Secao, ids: string[]) => void;
   alternarComprado: (id: string) => void;
-  salvarPagamento: (contaId: string, valor: number, id?: string) => void;
+  salvarPagamento: (contaId: string, valor: number, data: string | undefined, id?: string) => void;
   removerPagamento: (contaId: string, id: string) => void;
   copiarDoMesAnterior: () => void;
   importar: (dados: Dados) => void;
@@ -68,12 +68,6 @@ export const totalPago = (conta: Conta) =>
 
 /** Quanto ainda falta pagar (pode ser negativo se pagou a mais). */
 export const falta = (conta: Conta) => conta.valor - totalPago(conta);
-
-/** Data local de hoje no formato "2026-10-30". */
-const hoje = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
 
 export const mesVazio = (mes: Mes | undefined) =>
   !mes || (mes.salario === 0 && mes.fixos.length === 0 && mes.variaveis.length === 0);
@@ -165,13 +159,19 @@ export const useFinance = create<Estado>()(
             compras: s.compras.map((c) => (c.id === id ? { ...c, comprado: !c.comprado } : c)),
           })),
 
-        salvarPagamento: (contaId, valor, id) =>
+        salvarPagamento: (contaId, valor, data, id) => {
+          // Sem data, o campo nem vai para o pagamento salvo.
+          const comData = (p: Pagamento): Pagamento => {
+            const { data: _antiga, ...resto } = p;
+            return data ? { ...resto, data } : resto;
+          };
           alterarConta(contaId, (c) => ({
             ...c,
             pagamentos: id
-              ? c.pagamentos.map((p) => (p.id === id ? { ...p, valor } : p))
-              : [...c.pagamentos, { id: novoId(), valor, data: hoje() }],
-          })),
+              ? c.pagamentos.map((p) => (p.id === id ? comData({ ...p, valor }) : p))
+              : [...c.pagamentos, comData({ id: novoId(), valor })],
+          }));
+        },
 
         removerPagamento: (contaId, id) =>
           alterarConta(contaId, (c) => ({
@@ -246,7 +246,7 @@ export function validarDados(
   const pagamentoOk = (p: unknown) =>
     !!p &&
     typeof (p as Pagamento).id === 'string' &&
-    typeof (p as Pagamento).data === 'string' &&
+    ['undefined', 'string'].includes(typeof (p as Pagamento).data) &&
     Number.isInteger((p as Pagamento).valor);
   if (!meses || typeof meses !== 'object' || !Array.isArray(compras) || !Array.isArray(contas)) {
     return false;

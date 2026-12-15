@@ -7,6 +7,7 @@ import { Icone } from '@/components/Icone';
 import { falta, useFinance } from '@/store/useFinance';
 import { cores, fontes, LARGURA_MAX, tipo } from '@/theme';
 import { areaSegura } from '@/utils/areaSegura';
+import { campoParaISO, digitosParaCampoData, hojeCampo, isoParaCampo } from '@/utils/date';
 import { centavosParaCampo, digitosParaCentavos, formatBRL } from '@/utils/money';
 
 function fechar() {
@@ -24,12 +25,21 @@ export default function PagamentoModal() {
 
   const editando = !!original;
   const [valor, setValor] = useState(original?.valor ?? 0);
+  const [dataCampo, setDataCampo] = useState(isoParaCampo(original?.data));
   const [erro, setErro] = useState('');
+
+  const mudarData = (texto: string) => {
+    setDataCampo(texto);
+    setErro('');
+  };
 
   const salvar = () => {
     if (!conta) return fechar();
     if (valor <= 0) return setErro('Informe um valor.');
-    salvarPagamento(conta.id, valor, original?.id);
+    // Data é opcional: vazio salva sem data.
+    const data = dataCampo ? campoParaISO(dataCampo) : undefined;
+    if (data === null) return setErro('Data inválida. Use DD/MM/AAAA.');
+    salvarPagamento(conta.id, valor, data, original?.id);
     fechar();
   };
 
@@ -74,6 +84,36 @@ export default function PagamentoModal() {
             selectTextOnFocus={false}
             onSubmitEditing={salvar}
           />
+        </View>
+
+        <Text style={styles.rotulo}>Data (opcional)</Text>
+        <View style={styles.campo}>
+          <TextInput
+            value={dataCampo}
+            onChangeText={(t) => mudarData(digitosParaCampoData(t))}
+            placeholder="DD/MM/AAAA"
+            placeholderTextColor={cores.textoSecundario}
+            keyboardType="number-pad"
+            inputMode="numeric"
+            maxLength={10}
+            style={[styles.campoTexto, styles.flex]}
+            onSubmitEditing={salvar}
+            accessibilityLabel="Data do pagamento (opcional)"
+          />
+          {dataCampo ? (
+            <Pressable onPress={() => mudarData('')} hitSlop={12} accessibilityLabel="Limpar data">
+              <Icone nome="fechar" cor={cores.textoSecundario} tamanho={18} />
+            </Pressable>
+          ) : (
+            <Pressable
+              onPress={() => mudarData(hojeCampo())}
+              hitSlop={8}
+              style={styles.hoje}
+              accessibilityRole="button"
+              accessibilityLabel="Usar a data de hoje">
+              <Text style={styles.hojeTexto}>Hoje</Text>
+            </Pressable>
+          )}
         </View>
 
         {!!erro && <Text style={styles.erro}>{erro}</Text>}
@@ -122,6 +162,14 @@ const styles = StyleSheet.create({
   },
   prefixo: { ...tipo.item, color: cores.textoSecundario, fontSize: 17 },
   campoTexto: { ...tipo.valor, fontSize: 17, paddingVertical: 12, outlineStyle: 'none' } as object,
+  hoje: {
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: cores.rosa,
+  },
+  hojeTexto: { fontFamily: fontes.medium, fontSize: 13, color: cores.rosa },
   erro: { ...tipo.item, fontSize: 14, color: cores.rosa },
   acoes: { flexDirection: 'row', gap: 12, marginTop: 16 },
   botao: { flex: 1, paddingVertical: 14, borderRadius: 14, alignItems: 'center' },
