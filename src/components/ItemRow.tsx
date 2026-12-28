@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icone } from '@/components/Icone';
 import { useFinance, type Compra, type Item, type Secao } from '@/store/useFinance';
 import { cores, tipo } from '@/theme';
+import { dataBR } from '@/utils/date';
 import { formatBRL } from '@/utils/money';
 
 export const COR_SECAO: Record<Secao, string> = {
@@ -29,6 +30,16 @@ export function ItemRow({ secao, item, selecionando = false, selecionado = false
   const abrir = () =>
     router.push({ pathname: '/item', params: { secao, id: item.id } });
 
+  // Título e, se houver, a data logo abaixo.
+  const textos = (
+    <View style={styles.textos}>
+      <Text style={[styles.titulo, comprado && styles.riscado]} numberOfLines={2}>
+        {item.titulo}
+      </Text>
+      {!!item.data && <Text style={styles.data}>{dataBR(item.data)}</Text>}
+    </View>
+  );
+
   if (selecionando) {
     return (
       <Pressable
@@ -40,9 +51,7 @@ export function ItemRow({ secao, item, selecionando = false, selecionado = false
         <View style={[styles.caixa, selecionado && styles.caixaMarcada]}>
           {selecionado && <Icone nome="check" cor={cores.fundo} tamanho={16} espessura={3} />}
         </View>
-        <Text style={[styles.titulo, comprado && styles.riscado]} numberOfLines={2}>
-          {item.titulo}
-        </Text>
+        {textos}
         <Text style={[tipo.valor, comprado && styles.riscado]}>{formatBRL(item.valor)}</Text>
       </Pressable>
     );
@@ -65,9 +74,7 @@ export function ItemRow({ secao, item, selecionando = false, selecionado = false
           <Icone nome={secao} cor={cores.fundo} tamanho={16} />
         </View>
       )}
-      <Text style={[styles.titulo, comprado && styles.riscado]} numberOfLines={2}>
-        {item.titulo}
-      </Text>
+      {textos}
       <Text style={[tipo.valor, comprado && styles.riscado]}>{formatBRL(item.valor)}</Text>
     </Pressable>
   );
@@ -98,7 +105,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   caixaMarcada: { backgroundColor: cores.rosa },
-  titulo: { ...tipo.item, flex: 1 },
+  textos: { flex: 1, gap: 2 },
+  titulo: tipo.item,
+  data: { ...tipo.item, fontSize: 13, color: cores.textoSecundario },
   riscado: {
     textDecorationLine: 'line-through',
     color: cores.textoSecundario,

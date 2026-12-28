@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CampoData, lerCampoData } from '@/components/CampoData';
 import { Icone } from '@/components/Icone';
 import { COR_SECAO } from '@/components/ItemRow';
 import { useFinance, type Secao } from '@/store/useFinance';
 import { cores, fontes, LARGURA_MAX, tipo } from '@/theme';
 import { areaSegura } from '@/utils/areaSegura';
+import { isoParaCampo } from '@/utils/date';
 import { centavosParaCampo, digitosParaCentavos } from '@/utils/money';
 import { nomeDoMes } from '@/utils/month';
 
@@ -52,7 +54,13 @@ export default function ItemModal() {
   const [secao, setSecao] = useState<Secao>(secaoOrigem ?? 'variaveis');
   const [titulo, setTitulo] = useState(original?.titulo ?? '');
   const [valor, setValor] = useState(ehSalario ? salarioAtual : (original?.valor ?? 0));
+  const [dataCampo, setDataCampo] = useState(isoParaCampo(original?.data));
   const [erro, setErro] = useState('');
+
+  const mudarData = (texto: string) => {
+    setDataCampo(texto);
+    setErro('');
+  };
 
   const salvar = () => {
     if (ehSalario) {
@@ -60,9 +68,12 @@ export default function ItemModal() {
       return fechar();
     }
     if (!titulo.trim()) return setErro('Dê um título ao item.');
+    // Data é opcional: vazio salva sem data.
+    const data = lerCampoData(dataCampo);
+    if (data === null) return setErro('Data inválida. Use DD/MM/AAAA.');
     salvarItem(
       secao,
-      { titulo: titulo.trim(), valor },
+      { titulo: titulo.trim(), valor, data },
       editando ? { secao: secaoOrigem, id: original.id } : undefined,
     );
     fechar();
@@ -146,6 +157,8 @@ export default function ItemModal() {
             onSubmitEditing={salvar}
           />
         </View>
+
+        {!ehSalario && <CampoData valor={dataCampo} onChange={mudarData} onSubmit={salvar} />}
 
         {!!erro && <Text style={styles.erro}>{erro}</Text>}
 
