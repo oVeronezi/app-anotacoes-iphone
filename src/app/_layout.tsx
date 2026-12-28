@@ -44,10 +44,38 @@ export default function RootLayout() {
   }, [pronto]);
 
   // Service worker (gerado no `npm run build`) deixa o app funcionando offline.
+  // Ele abre a cópia guardada; quando chega uma versão nova, recarrega para usá-la.
   useEffect(() => {
-    if (Platform.OS === 'web' && !__DEV__ && 'serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
-    }
+    if (Platform.OS !== 'web' || __DEV__ || !('serviceWorker' in navigator)) return;
+    const sw = navigator.serviceWorker;
+
+    // Na primeira instalação não havia versão antiga: não precisa recarregar.
+    const tinhaVersaoAntiga = !!sw.controller;
+    let recarregando = false;
+    const aoTrocarVersao = () => {
+      if (!tinhaVersaoAntiga || recarregando) return;
+      recarregando = true;
+      window.location.reload();
+    };
+    sw.addEventListener('controllerchange', aoTrocarVersao);
+
+    let registro: ServiceWorkerRegistration | undefined;
+    sw.register('/sw.js')
+      .then((r) => {
+        registro = r;
+      })
+      .catch(() => {});
+
+    // O iPhone deixa o app "aberto" em segundo plano; ao voltar, procura versão nova.
+    const aoVoltar = () => {
+      if (document.visibilityState === 'visible') registro?.update().catch(() => {});
+    };
+    document.addEventListener('visibilitychange', aoVoltar);
+
+    return () => {
+      sw.removeEventListener('controllerchange', aoTrocarVersao);
+      document.removeEventListener('visibilitychange', aoVoltar);
+    };
   }, []);
 
   // Até carregar fontes e dados salvos, só o fundo (também é o que vai no HTML estático).
